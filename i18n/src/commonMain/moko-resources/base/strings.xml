@@ -208,6 +208,19 @@
     <string name="pref_category_advanced">Advanced</string>
     <string name="pref_category_about">About</string>
 
+    <string name="pref_compression_settings">Compression settings</string>
+    <string name="pref_bandwidth_hero_enabled">Enable image compression</string>
+    <string name="pref_bandwidth_hero_enabled_summary">Route manga images through the Bandwidth Hero proxy to save data</string>
+    <string name="pref_bandwidth_hero_proxy_url">Proxy URL</string>
+    <string name="pref_bandwidth_hero_quality">Compression</string>
+    <string name="pref_bandwidth_hero_quality_low">Low compression (WEBP 80)</string>
+    <string name="pref_bandwidth_hero_quality_medium">Medium compression (WEBP 60)</string>
+    <string name="pref_bandwidth_hero_quality_high">High compression (WEBP 40)</string>
+    <string name="pref_bandwidth_hero_quality_extreme">Extreme compression (WEBP 20)</string>
+    <string name="pref_bandwidth_hero_black_white">Convert to black &amp; white</string>
+    <string name="pref_bandwidth_hero_info">Images that fail through the proxy load from the original source instead. Every image counts against the proxy hosting limits.</string>
+    <string name="error_bandwidth_hero_url_invalid">Invalid proxy URL</string>
+
     <string name="pref_appearance_summary">Theme, date &amp; time format</string>
     <string name="pref_library_summary">Categories, global update, chapter swipe</string>
     <string name="pref_reader_summary">Reading mode, display, navigation</string>
