@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.network.interceptor
 
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import eu.kanade.tachiyomi.network.NetworkPreferences
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -13,22 +14,30 @@ import okhttp3.Response
  * Only URLs that look like images are rewritten, everything else passes
  * through untouched, and a failed proxy response falls back to the
  * original URL instead of failing the page.
+ *
+ * The proxy URL, quality and black-and-white setting come from the
+ * "Compression settings" screen (NetworkPreferences), so they can be
+ * changed without rebuilding the app. They are read on every request,
+ * so a change applies immediately.
  */
-class BandwidthHeroInterceptor : Interceptor {
+class BandwidthHeroInterceptor(
+    private val preferences: NetworkPreferences,
+) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val url = request.url
 
-        if (!shouldRewrite(url)) {
+        if (!preferences.bandwidthHeroEnabled.get() || !shouldRewrite(url)) {
             return chain.proceed(request)
         }
 
-        val proxyUrl = PROXY_BASE.toHttpUrl().newBuilder()
+        val proxyBase = proxyBaseUrl() ?: return chain.proceed(request)
+        val proxyUrl = proxyBase.newBuilder()
             .addQueryParameter("url", url.toString())
             .addQueryParameter("jpeg", "0")
-            .addQueryParameter("bw", "0")
-            .addQueryParameter("l", QUALITY.toString())
+            .addQueryParameter("bw", if (preferences.bandwidthHeroBlackWhite.get()) "1" else "0")
+            .addQueryParameter("l", preferences.bandwidthHeroQuality.get().toString())
             .build()
         val proxyRequest = request.newBuilder().url(proxyUrl).build()
 
@@ -45,25 +54,29 @@ class BandwidthHeroInterceptor : Interceptor {
         return chain.proceed(request)
     }
 
+    /**
+     * The proxy endpoint, from the user-configured base URL. Accepts the
+     * base URL with or without the /api/index path, and ignores a blank
+     * or malformed URL (the caller then loads the original image).
+     */
+    private fun proxyBaseUrl(): okhttp3.HttpUrl? {
+        val configured = preferences.bandwidthHeroProxyUrl.get().trim().trimEnd('/')
+        if (configured.isEmpty()) return null
+        val withPath = if (configured.endsWith("/api/index")) configured else "$configured/api/index"
+        return withPath.toHttpUrlOrNull()
+    }
+
     private fun shouldRewrite(url: okhttp3.HttpUrl): Boolean {
         if (url.scheme != "http" && url.scheme != "https") return false
-        if (url.host == PROXY_HOST) return false
-        if (url.toString().startsWith(PROXY_BASE)) return false
+        val proxyBase = proxyBaseUrl() ?: return false
+        if (url.host == proxyBase.host) return false
+        if (url.toString().startsWith(proxyBase.toString())) return false
         val lastSegment = url.pathSegments.lastOrNull() ?: return false
         val extension = lastSegment.substringAfterLast('.', "").lowercase()
         return extension in IMAGE_EXTENSIONS
     }
 
     companion object {
-        private const val PROXY_HOST =
-            "bandwidth-hero-proxy-jitdk05hg-rokagaminegmailcoms-projects.vercel.app"
-        private const val PROXY_BASE = "https://$PROXY_HOST/api/index"
-
-        // Manga pages are mostly line art and text, so quality 10 (the
-        // proxy default for photos) would blur them. 60 keeps text
-        // readable while still saving a large share of the bytes.
-        private const val QUALITY = 60
-
         private val IMAGE_EXTENSIONS = setOf(
             "jpg",
             "jpeg",
