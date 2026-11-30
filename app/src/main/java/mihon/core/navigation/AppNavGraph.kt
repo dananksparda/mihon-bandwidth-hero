@@ -3,6 +3,7 @@ package mihon.core.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
+import eu.kanade.presentation.more.settings.screen.SettingsCompressionScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
@@ -184,6 +185,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
 
     entry<SettingsAdvancedScreen> {
         SettingsAdvancedScreen.Content()
+    }
+    entry<SettingsCompressionScreen> {
+        SettingsCompressionScreen.Content()
     }
     entry<SettingsAppearanceScreen> {
         SettingsAppearanceScreen.Content()
