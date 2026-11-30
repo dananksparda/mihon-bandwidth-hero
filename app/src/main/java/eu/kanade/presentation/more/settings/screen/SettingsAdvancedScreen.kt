@@ -108,6 +108,10 @@ data object SettingsAdvancedScreen : SearchableSettings {
                 },
             ),
             Preference.PreferenceItem.TextPreference(
+                title = stringResource(MR.strings.pref_compression_settings),
+                onClick = { navigator.push(SettingsCompressionScreen) },
+            ),
+            Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_debug_info),
                 onClick = { navigator.push(DebugInfoRoute) },
             ),
