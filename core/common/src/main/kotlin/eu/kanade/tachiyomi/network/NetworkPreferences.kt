@@ -33,7 +33,10 @@ class NetworkPreferences(
 
     // Bandwidth Hero image compression (see BandwidthHeroInterceptor).
     // The proxy URL is the base URL of the user's own proxy, without
-    // the /api/index path: it is appended by the interceptor.
+    // the /api/index path: it is appended by the interceptor. It is
+    // empty by default on purpose, so nobody else's install can use
+    // the owner's proxy: compression stays off until a URL is entered
+    // in Compression settings.
     val bandwidthHeroEnabled: Preference<Boolean> = preferenceStore.getBoolean(
         "bandwidth_hero_enabled",
         true,
@@ -41,7 +44,7 @@ class NetworkPreferences(
 
     val bandwidthHeroProxyUrl: Preference<String> = preferenceStore.getString(
         "bandwidth_hero_proxy_url",
-        "https://bandwidth-hero-proxy-jitdk05hg-rokagaminegmailcoms-projects.vercel.app",
+        "",
     )
 
     // WebP quality passed to the proxy as `l`: 80 low, 60 medium,
