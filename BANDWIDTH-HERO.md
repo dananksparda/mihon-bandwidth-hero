@@ -20,6 +20,26 @@ as `?url=<original>&jpeg=0&bw=0&l=60`.
 * If the proxy fails or returns an error, the request falls back to
   the original image URL instead of failing the page.
 
+## v2 — Compression settings (Settings > Advanced)
+
+A new **Compression settings** screen (Settings > Advanced >
+Compression settings, `SettingsCompressionScreen.kt`) mirrors the
+Bandwidth Hero browser extension, backed by four new preferences in
+`NetworkPreferences`:
+
+* **Enable image compression** (on by default)
+* **Proxy URL** — the proxy base URL, with or without `/api/index`;
+  an invalid URL is rejected with a toast. It is **empty by
+  default on purpose**, so nobody else's install can use the
+  owner's proxy: fill it in once after installing, otherwise
+  images load from the original source uncompressed.
+* **Compression** — Low (WEBP 80), Medium (WEBP 60, default), High
+  (WEBP 40), Extreme (WEBP 20)
+* **Convert to black & white**
+
+The interceptor reads these on every request, so a change applies
+immediately without restarting the app.
+
 ## Limits to know
 
 * Sources behind Cloudflare, login walls or strict referer checks can
