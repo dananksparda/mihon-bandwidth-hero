@@ -30,4 +30,30 @@ class NetworkPreferences(
         "default_user_agent",
         "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36",
     )
+
+    // Bandwidth Hero image compression (see BandwidthHeroInterceptor).
+    // The proxy URL is the base URL of the user's own proxy, without
+    // the /api/index path: it is appended by the interceptor.
+    val bandwidthHeroEnabled: Preference<Boolean> = preferenceStore.getBoolean(
+        "bandwidth_hero_enabled",
+        true,
+    )
+
+    val bandwidthHeroProxyUrl: Preference<String> = preferenceStore.getString(
+        "bandwidth_hero_proxy_url",
+        "https://bandwidth-hero-proxy-jitdk05hg-rokagaminegmailcoms-projects.vercel.app",
+    )
+
+    // WebP quality passed to the proxy as `l`: 80 low, 60 medium,
+    // 40 high, 20 extreme compression, like the Bandwidth Hero
+    // browser extension.
+    val bandwidthHeroQuality: Preference<Int> = preferenceStore.getInt(
+        "bandwidth_hero_quality",
+        60,
+    )
+
+    val bandwidthHeroBlackWhite: Preference<Boolean> = preferenceStore.getBoolean(
+        "bandwidth_hero_bw",
+        false,
+    )
 }
