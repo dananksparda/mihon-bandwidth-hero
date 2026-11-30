@@ -296,6 +296,7 @@ private val settingScreens = listOf(
     SettingsDataScreen,
     SettingsSecurityScreen,
     SettingsAdvancedScreen,
+    SettingsCompressionScreen,
 )
 
 private data class SettingsData(
