@@ -38,6 +38,17 @@ jobs:
             echo "MIHON_GITHUB_RELEASE=false" >> "$GITHUB_ENV"
           fi
 
+      - name: Verify release keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          keytool -list -keystore release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
+          echo test > dummy.txt
+          jar cf dummy.jar dummy.txt
+          jarsigner -keystore release.keystore -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" dummy.jar "$KEY_ALIAS"
+
       - name: Build release APK
         run: ./gradlew assembleRelease -Pdist=ci
         env:
