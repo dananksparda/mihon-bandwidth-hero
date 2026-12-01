@@ -29,10 +29,13 @@ jobs:
 
       - name: Decode release keystore
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_B64_1: ${{ secrets.KEYSTORE_B64_1 }}
+          KEYSTORE_B64_2: ${{ secrets.KEYSTORE_B64_2 }}
+          KEYSTORE_B64_3: ${{ secrets.KEYSTORE_B64_3 }}
+          KEYSTORE_B64_4: ${{ secrets.KEYSTORE_B64_4 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > release.keystore
+          if [ -n "$KEYSTORE_B64_1" ]; then
+            printf '%s%s%s%s' "$KEYSTORE_B64_1" "$KEYSTORE_B64_2" "$KEYSTORE_B64_3" "$KEYSTORE_B64_4" | base64 -d > release.keystore
             echo "MIHON_GITHUB_RELEASE=true" >> "$GITHUB_ENV"
           else
             echo "MIHON_GITHUB_RELEASE=false" >> "$GITHUB_ENV"
