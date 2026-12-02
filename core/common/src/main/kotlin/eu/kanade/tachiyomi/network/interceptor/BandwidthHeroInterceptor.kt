@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.network.NetworkPreferences
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.util.concurrent.TimeUnit
 
 /**
  * Rewrites image requests through the user's Bandwidth Hero proxy, so manga
@@ -11,9 +12,14 @@ import okhttp3.Response
  *
  * Bandwidth Hero is not a standard HTTP proxy: the original image URL is
  * sent as a query parameter and the proxy returns the compressed image.
- * Only URLs that look like images are rewritten, everything else passes
- * through untouched, and a failed proxy response falls back to the
- * original URL instead of failing the page.
+ *
+ * This is deliberately universal: it does not keep a list of sources or
+ * hosts. Every GET request is tried through the proxy, and the proxy
+ * response itself decides — real images come back compressed (a
+ * Content-Type of image/*) and are used, while anything else (API
+ * answers, pages, errors) is discarded and the original URL is loaded
+ * instead. So images compress from every source, including ones whose
+ * URLs carry no file extension, without ever naming a source.
  *
  * The proxy URL, quality and black-and-white setting come from the
  * "Compression settings" screen (NetworkPreferences), so they can be
@@ -31,11 +37,21 @@ class BandwidthHeroInterceptor(
         if (request.method != "GET") {
             return chain.proceed(request)
         }
-        if (!preferences.bandwidthHeroEnabled.get() || !shouldRewrite(url)) {
+        if (!preferences.bandwidthHeroEnabled.get()) {
+            return chain.proceed(request)
+        }
+        if (url.scheme != "http" && url.scheme != "https") {
+            return chain.proceed(request)
+        }
+        val proxyBase = proxyBaseUrl() ?: return chain.proceed(request)
+        // Never rewrite the proxy's own URL (would loop).
+        if (url.host == proxyBase.host) {
+            return chain.proceed(request)
+        }
+        if (url.toString().startsWith(proxyBase.toString())) {
             return chain.proceed(request)
         }
 
-        val proxyBase = proxyBaseUrl() ?: return chain.proceed(request)
         val proxyUrl = proxyBase.newBuilder()
             .addQueryParameter("url", url.toString())
             .addQueryParameter("jpeg", "0")
@@ -45,7 +61,12 @@ class BandwidthHeroInterceptor(
         val proxyRequest = request.newBuilder().url(proxyUrl).build()
 
         try {
-            val proxyResponse = chain.proceed(proxyRequest)
+            // Bound the proxy attempt so a slow or dead proxy fails fast
+            // and the original request is not held up for long.
+            val proxyChain = chain
+                .withConnectTimeout(5, TimeUnit.SECONDS)
+                .withReadTimeout(15, TimeUnit.SECONDS)
+            val proxyResponse = proxyChain.proceed(proxyRequest)
             val contentType = proxyResponse.header("Content-Type") ?: ""
             if (proxyResponse.isSuccessful && contentType.startsWith("image/")) {
                 return proxyResponse
@@ -68,42 +89,5 @@ class BandwidthHeroInterceptor(
         if (configured.isEmpty()) return null
         val withPath = if (configured.endsWith("/api/index")) configured else "$configured/api/index"
         return withPath.toHttpUrlOrNull()
-    }
-
-    private fun shouldRewrite(url: okhttp3.HttpUrl): Boolean {
-        if (url.scheme != "http" && url.scheme != "https") return false
-        val proxyBase = proxyBaseUrl() ?: return false
-        if (url.host == proxyBase.host) return false
-        if (url.toString().startsWith(proxyBase.toString())) return false
-        val lastSegment = url.pathSegments.lastOrNull() ?: return false
-        val extension = lastSegment.substringAfterLast('.', "").lowercase()
-        if (extension in IMAGE_EXTENSIONS) return true
-        // Chapter images on some sources have no file extension in the
-        // URL (Voratoon serves pages from v1.voratoon.com with
-        // extension-less paths), so the extension rule alone misses them.
-        return url.host in IMAGE_HOSTS
-    }
-
-    companion object {
-        private val IMAGE_EXTENSIONS = setOf(
-            "jpg",
-            "jpeg",
-            "png",
-            "webp",
-            "gif",
-            "avif",
-            "jxl",
-        )
-
-        /**
-         * Hosts that serve images from extension-less URLs, so the
-         * extension rule above cannot catch them. The Content-Type check
-         * in [intercept] guards this: if the proxy ever returns something
-         * that is not an image for one of these hosts, the request falls
-         * back to the original URL.
-         */
-        private val IMAGE_HOSTS = setOf(
-            "v1.voratoon.com",
-        )
     }
 }
