@@ -16,11 +16,11 @@ as `?url=<original>&jpeg=0&bw=0&l=60`.
   art and text, and quality 10 blurs them.
 * It is universal: every GET request is tried through the proxy, and
   the proxy response itself decides — a real image comes back
-  compressed (Content-Type image/*) and is used, while anything else
-  (API answers, pages, errors) is discarded and the original URL is
-  loaded instead. No source or host is named anywhere, so images
-  compress from every source, including ones whose URLs carry no
-  file extension.
+  compressed (their Content-Type starts with "image/") and is used,
+  while anything else (API answers, pages, errors) is discarded and
+  the original URL is loaded instead. No source or host is named
+  anywhere, so images compress from every source, including ones
+  whose URLs carry no file extension.
 * If the proxy fails or returns an error, the request falls back to
   the original image URL instead of failing the page.
 
