@@ -15,11 +15,11 @@ import java.util.concurrent.TimeUnit
  *
  * This is deliberately universal: it does not keep a list of sources or
  * hosts. Every GET request is tried through the proxy, and the proxy
- * response itself decides — real images come back compressed (a
- * Content-Type of image/*) and are used, while anything else (API
- * answers, pages, errors) is discarded and the original URL is loaded
- * instead. So images compress from every source, including ones whose
- * URLs carry no file extension, without ever naming a source.
+ * response itself decides — real images come back compressed (their
+ * Content-Type starts with "image/") and are used, while anything else
+ * (API answers, pages, errors) is discarded and the original URL is
+ * loaded instead. So images compress from every source, including ones
+ * whose URLs carry no file extension, without ever naming a source.
  *
  * The proxy URL, quality and black-and-white setting come from the
  * "Compression settings" screen (NetworkPreferences), so they can be
