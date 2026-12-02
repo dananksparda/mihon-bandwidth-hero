@@ -28,6 +28,9 @@ class BandwidthHeroInterceptor(
         val request = chain.request()
         val url = request.url
 
+        if (request.method != "GET") {
+            return chain.proceed(request)
+        }
         if (!preferences.bandwidthHeroEnabled.get() || !shouldRewrite(url)) {
             return chain.proceed(request)
         }
@@ -43,7 +46,8 @@ class BandwidthHeroInterceptor(
 
         try {
             val proxyResponse = chain.proceed(proxyRequest)
-            if (proxyResponse.isSuccessful) {
+            val contentType = proxyResponse.header("Content-Type") ?: ""
+            if (proxyResponse.isSuccessful && contentType.startsWith("image/")) {
                 return proxyResponse
             }
             proxyResponse.close()
@@ -73,7 +77,11 @@ class BandwidthHeroInterceptor(
         if (url.toString().startsWith(proxyBase.toString())) return false
         val lastSegment = url.pathSegments.lastOrNull() ?: return false
         val extension = lastSegment.substringAfterLast('.', "").lowercase()
-        return extension in IMAGE_EXTENSIONS
+        if (extension in IMAGE_EXTENSIONS) return true
+        // Chapter images on some sources have no file extension in the
+        // URL (Voratoon serves pages from v1.voratoon.com with
+        // extension-less paths), so the extension rule alone misses them.
+        return url.host in IMAGE_HOSTS
     }
 
     companion object {
@@ -85,6 +93,17 @@ class BandwidthHeroInterceptor(
             "gif",
             "avif",
             "jxl",
+        )
+
+        /**
+         * Hosts that serve images from extension-less URLs, so the
+         * extension rule above cannot catch them. The Content-Type check
+         * in [intercept] guards this: if the proxy ever returns something
+         * that is not an image for one of these hosts, the request falls
+         * back to the original URL.
+         */
+        private val IMAGE_HOSTS = setOf(
+            "v1.voratoon.com",
         )
     }
 }
