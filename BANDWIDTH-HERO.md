@@ -14,31 +14,15 @@ as `?url=<original>&jpeg=0&bw=0&l=60`.
 
 * Quality is **60**, not the proxy default of 10: manga pages are line
   art and text, and quality 10 blurs them.
-* Only URLs ending in an image extension (jpg, jpeg, png, webp, gif,
-  avif, jxl) are rewritten. API calls, chapter lists and other
-  requests pass through untouched.
+* It is universal: every GET request is tried through the proxy, and
+  the proxy response itself decides — a real image comes back
+  compressed (Content-Type image/*) and is used, while anything else
+  (API answers, pages, errors) is discarded and the original URL is
+  loaded instead. No source or host is named anywhere, so images
+  compress from every source, including ones whose URLs carry no
+  file extension.
 * If the proxy fails or returns an error, the request falls back to
   the original image URL instead of failing the page.
-
-## v2 — Compression settings (Settings > Advanced)
-
-A new **Compression settings** screen (Settings > Advanced >
-Compression settings, `SettingsCompressionScreen.kt`) mirrors the
-Bandwidth Hero browser extension, backed by four new preferences in
-`NetworkPreferences`:
-
-* **Enable image compression** (on by default)
-* **Proxy URL** — the proxy base URL, with or without `/api/index`;
-  an invalid URL is rejected with a toast. It is **empty by
-  default on purpose**, so nobody else's install can use the
-  owner's proxy: fill it in once after installing, otherwise
-  images load from the original source uncompressed.
-* **Compression** — Low (WEBP 80), Medium (WEBP 60, default), High
-  (WEBP 40), Extreme (WEBP 20)
-* **Convert to black & white**
-
-The interceptor reads these on every request, so a change applies
-immediately without restarting the app.
 
 ## Limits to know
 
